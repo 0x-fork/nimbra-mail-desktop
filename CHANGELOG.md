@@ -1,6 +1,6 @@
 # Nimbra changelog
 
-## [Unreleased]
+## [0.1.57] - 2026-12-12
 
 ### New
 - **Edit your signature for one message.** Click in the signature under the message you're writing to change it for that message only, say to leave out your phone number. The signature saved in Settings stays as it is. Pointing at the signature outlines it and shows a button with its name that opens the menu of signatures, which offers Reset to saved signature once you've edited it. Changing From keeps an edited signature, and so does the draft. The "•••" over quoted text and the other buttons in the message now light up and show a pointing hand when you point at them.
