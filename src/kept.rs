@@ -4,6 +4,9 @@
 //! opened, answer search offline, and fill in older mail in the background, back as far
 //! as Settings says.
 
+#[path = "kept/refresh.rs"]
+mod refresh;
+
 use super::*;
 use nimbra_core::listing;
 use nimbra_core::mailstore::{self, Backfill, MailStore, Pace, Window};
@@ -18,6 +21,12 @@ const KEPT_PAGE: usize = 50;
 /// the engine's own tries.
 pub(super) fn is_busy(error: &anyhow::Error) -> bool {
     error.is::<mail::RateLimited>()
+}
+
+/// A JMAP read that could not get a request slot can wait for the next
+/// page or sync attempt. Keep reporting failed edits that were not queued.
+fn retry_read(error: &anyhow::Error) -> bool {
+    is_busy(error) || error.is::<mail::Busy>()
 }
 
 /// Whether a failed check is kept quiet (tried again at the next check): whenever the
@@ -244,10 +253,15 @@ impl Nimbra {
             let Some(db) = self.db_of(&account) else {
                 continue;
             };
+            let start = if self.kind_of(&account) == Some(AccountKind::Jmap) {
+                Backfill::start_adaptive
+            } else {
+                Backfill::start
+            };
             let fill = self
                 .fills
                 .entry(account)
-                .or_insert_with(|| Backfill::start(client, db, Pace::default()));
+                .or_insert_with(|| start(client, db, Pace::default()));
             if busy {
                 fill.pause();
             } else {
@@ -260,7 +274,7 @@ impl Nimbra {
     /// again quietly after a pause, longer each time (a rate limit passes), and never said.
     /// Any other failure is said at once.
     pub(super) fn page_failed(&mut self, view: View, error: anyhow::Error, cx: &mut Context<Self>) {
-        let waits = is_busy(&error);
+        let waits = retry_read(&error);
         self.page_failures += 1;
         // A rate limit: tried again quietly, waiting longer each time, never said.
         if waits {
@@ -496,44 +510,49 @@ impl Nimbra {
         let asked = Asked::now(self.changes_seen());
         // The account's address once a session per mailbox, as a first listing asks it.
         let first = !self.paged.contains(&view);
-        let need_labels = self.labels.is_empty();
+        let jmap = self.kind_of(&self.account_id) == Some(AccountKind::Jmap);
+        let known_email = if jmap && first {
+            self.email_of(&self.account_id)
+        } else {
+            None
+        };
+        let need_labels = self.needs_listing_labels();
         let count = need_labels
             || self
                 .counted
                 .is_none_or(|at| !at.stands(self.changes_seen()));
         let known_ids = listing::count_ids(self.labels.iter().map(|l| l.id.as_str()));
         let depth = self.listed().len().clamp(listing::PAGE, 500);
+        let request = refresh::Refresh {
+            view,
+            label,
+            depth,
+            first,
+            jmap,
+            known_email,
+            need_labels,
+            known_ids,
+            count,
+        };
         let generation = self.account_gen;
         let stamp = self.tally.stamp();
         let store = self.store.clone();
         cx.notify();
         cx.spawn(async move |this, cx| {
             let result = within(cx.background_executor(), async move {
-                let email = if first {
-                    Some(client.profile()?.0)
-                } else {
-                    None
-                };
-                let labels = need_labels.then(|| client.labels().unwrap_or_default());
-                let ids = match &labels {
-                    Some(labels) => listing::count_ids(labels.iter().map(|l| l.id.as_str())),
-                    None => known_ids,
-                };
-                let wanted: &[String] = if count { &ids } else { &[] };
-                let synced = mailstore::sync(&*client, &db, wanted)?;
-                let mut page = mailstore::page(&*client, &db, view, label.as_deref(), None, depth)?;
+                let refresh::Refreshed {
+                    email,
+                    labels,
+                    counts,
+                    mut page,
+                    changed,
+                } = request.load(&*client, &db)?;
                 super::mailbox::screened(store.as_deref(), view, &mut page.rows);
-                let counts = match synced.counts {
-                    Some(counts) => counts,
-                    None if count && (need_labels || page.fetched) => client.counts(&ids),
-                    None => HashMap::new(),
-                };
                 let rows: Vec<Mail> = page
                     .rows
                     .into_iter()
                     .map(|row| kept_mail(row, None))
                     .collect();
-                let changed = synced.changed.len() + synced.gone.len();
                 anyhow::Ok((
                     email,
                     labels,
@@ -566,7 +585,7 @@ impl Nimbra {
                         };
                         this.take_counts(counts, stamp, asked);
                         if let Some(labels) = labels {
-                            this.labels = labels;
+                            this.take_listing_labels(labels);
                         }
                         // Count only; never log subjects or addresses.
                         eprintln!(
@@ -606,18 +625,21 @@ impl Nimbra {
         self.loading_more = true;
         self.pause_fills();
         cx.notify();
+        let jmap = self.kind_of(&self.account_id) == Some(AccountKind::Jmap);
         let generation = self.account_gen;
         let store = self.store.clone();
         cx.spawn(async move |this, cx| {
             let result = within(cx.background_executor(), async move {
-                let mut page = mailstore::page(
-                    &*client,
-                    &db,
-                    view,
-                    label.as_deref(),
-                    Some(&cursor),
-                    KEPT_PAGE,
-                )?;
+                let mut page = crate::checking::interactive_if(jmap, || {
+                    mailstore::page(
+                        &*client,
+                        &db,
+                        view,
+                        label.as_deref(),
+                        Some(&cursor),
+                        KEPT_PAGE,
+                    )
+                })?;
                 super::mailbox::screened(store.as_deref(), view, &mut page.rows);
                 let rows: Vec<Mail> = page
                     .rows
@@ -729,7 +751,7 @@ impl Nimbra {
     /// time (`TooSlow`) while the account's requests waited on that limit, which is no slow
     /// server. Said and tried again as a slow-down, not as "took too long".
     pub(super) fn held_by_limit(&self, error: &anyhow::Error) -> bool {
-        is_busy(error)
+        retry_read(error)
             || (error.is::<crate::checking::TooSlow>()
                 && nimbra_core::quota::held_back(&self.account_id))
     }
@@ -931,6 +953,15 @@ mod tests {
     }
 
     #[test]
+    fn a_busy_jmap_read_waits_without_hiding_failed_edits() {
+        let busy = anyhow::Error::new(mail::Busy);
+        assert!(super::retry_read(&busy));
+        assert!(!is_busy(&busy));
+        assert!(super::retry_read(&anyhow::Error::new(mail::RateLimited)));
+        assert!(!super::retry_read(&anyhow::Error::new(mail::Offline)));
+    }
+
+    #[test]
     fn a_rate_limit_is_never_said() {
         assert!(quiet_failure(true));
         // Any other failure: said, as before.
@@ -938,6 +969,15 @@ mod tests {
         assert!(is_busy(&anyhow::Error::new(mail::RateLimited)));
         // The words alone are not the server asking to slow down.
         assert!(!is_busy(&anyhow::anyhow!("too many requests")));
+    }
+
+    #[test]
+    fn a_busy_server_is_said_in_the_language_shown() {
+        // An edit or a send that could not get a slot, when it is said.
+        assert_eq!(
+            error_text(&anyhow::Error::new(mail::Busy)),
+            t!("errors-busy").to_string()
+        );
     }
 
     fn row(id: &str, account: &str, timestamp_ms: i64) -> Mail {
