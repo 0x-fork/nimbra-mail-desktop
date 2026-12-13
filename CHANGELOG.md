@@ -10,6 +10,7 @@
 - **JMAP accounts open faster.** The first page, folders and counts come in one request, and the conversation you open comes before background loading. A server too busy to answer is asked again quietly instead of showing an error (nimbra-core 0.1.70). Thanks, [Tsopic](https://github.com/Tsopic).
 
 ### Fixed
+- **Settings starts at the top on Windows and Linux.** The sidebar and each page kept an empty band at the top, room for the Mac's window buttons, which those systems don't have there. The sections now start as close to the top as to the sides.
 - **Drafts in the reading pane look as they were written.** Lines written one under the other no longer show a paragraph's gap between them, and a signature's icons are drawn at their size instead of filling the pane. The same goes for any email read in the reader view (`V`) (nimbra-core 0.1.69). Thanks, [rebdeg](https://github.com/rebdeg), for the report.
 - **Nimbra's notices no longer show over games and other apps on Windows.** "Update ready", the sending pill and Nimbra's other notices stayed on top of every window, even a full-screen game with Do not disturb on. They now belong to Nimbra's window and show only over it. Thanks, [jab098](https://github.com/jab098), for the report.
 - **No dark box around menus and notices on Linux.** With blur or window shadows turned on in the desktop (Hyprland, picom), the Undo pill, notices and menus sat in a dark, blurred rectangle wider than themselves. Their windows are now just the size of what they show, and their shadow is the desktop's own.
