@@ -1,6 +1,6 @@
 # Nimbra changelog
 
-## [Unreleased]
+## [0.1.61] - 2026-12-13
 
 ### New
 - **Choose what the sidebar shows in Settings.** Settings › Appearance › Sidebar lists every mailbox of Split Inbox and Mailbox with a switch, and **Show a row for hidden mailboxes** takes the "4 hidden" row away for good. Right-click that row to show one hidden mailbox again, or all of them. With two accounts or more, Inbox can be hidden too, as each account's row opens its inbox.
