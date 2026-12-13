@@ -500,6 +500,42 @@ impl Nimbra {
                 self.update_badge();
                 cx.notify();
             }
+            Event::McpAccounts(answer) => {
+                let linked = crate::mcp::linked(&self.settings, |id| self.client_for(Some(id)));
+                let _ = answer.send(linked);
+            }
+            Event::McpPair { client, answer } => {
+                // One question at a time: while another sheet is up, this one waits its
+                // turn (the assistant waits too, up to its limit).
+                if self.confirm.is_some() {
+                    cx.spawn(async move |_, cx| {
+                        cx.background_executor()
+                            .timer(std::time::Duration::from_secs(1))
+                            .await;
+                        if !answer.is_canceled() {
+                            crate::integration::post(Event::McpPair { client, answer });
+                        }
+                    })
+                    .detach();
+                    return;
+                }
+                self.confirm = Some(Ask::AllowAssistant(client, Answer::new(answer)));
+                // Nimbra may be in the background (the helper starts it that way), or
+                // Settings in front of the window the sheet is in.
+                cx.activate(true);
+                cx.defer(crate::show_main_window);
+                cx.notify();
+            }
+            Event::McpSend(asked) => self.ask_to_send_for_assistant(*asked, cx),
+            Event::McpConnected { client, on } => {
+                if on {
+                    self.assistants_connected.push(client);
+                } else if let Some(at) = self.assistants_connected.iter().position(|c| *c == client)
+                {
+                    self.assistants_connected.remove(at);
+                }
+                cx.notify();
+            }
         }
     }
 

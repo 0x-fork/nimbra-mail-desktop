@@ -34,6 +34,7 @@ mod list_look;
 mod listing;
 mod logging;
 mod mail_views;
+mod mcp;
 mod memory;
 mod notify;
 mod one_instance;
@@ -624,6 +625,16 @@ fn virtio_gpu() -> bool {
 }
 
 fn main() {
+    // Started by an assistant as its MCP helper (an AppImage's one program): relay, and
+    // nothing of the app.
+    if std::env::args().nth(1).as_deref() == Some("--mcp") {
+        let code = mcp::relay::run();
+        std::process::exit(if code == std::process::ExitCode::SUCCESS {
+            0
+        } else {
+            1
+        });
+    }
     // WebKitGTK's DMABUF renderer draws the reader black on some setups (NVIDIA's driver,
     // an XWayland window). Its older renderer draws everywhere. One set by the user stays.
     #[cfg(target_os = "linux")]
@@ -669,6 +680,8 @@ fn main() {
     folders::install();
     // Reads the account's sign-in and mail while the app and its window start.
     app::prefetch();
+    // Assistants, if the user turned them on (`mcp`): their own thread.
+    mcp::start_if_on();
     memory::install();
     // Before any window builds its pipelines.
     erase::install();

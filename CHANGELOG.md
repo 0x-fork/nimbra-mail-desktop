@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### New
+- **Use your mail from Claude, Cursor and other assistants.** Turn on **Settings › Assistants MCP** and choose what each account allows: read, triage (archive, star, mark read), write drafts, or send. Assistants that speak MCP can then search and read your mail, sort it and write drafts in it. A message an assistant wants to send opens in Nimbra first, whole, and goes only when you say Send, with the usual undo, or Edit takes it to the composer to finish yourself. Connect Claude Desktop or Cursor from the same page, or copy the command for Claude Code, and see what assistants did under All activity, where Clear empties it. Off until you turn it on, and each account shares nothing until you pick its level.
+
 ### Changed
 - **Unread goes back to All when nothing is unread.** With Unread picked, reading the last unread conversation (here or elsewhere) shows All again, rather than a "Nothing unread" screen with a button to leave it.
 - **No Unread filter when nothing is unread.** The list's Unread filter no longer shows a 0 and can't be picked while there is nothing unread; it is dimmed until there is.

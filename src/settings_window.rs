@@ -21,6 +21,9 @@ mod swipe_settings;
 #[path = "settings_backup.rs"]
 mod settings_backup;
 
+#[path = "settings_assistants.rs"]
+mod settings_assistants;
+
 /// The app's icon on About, in points.
 const ABOUT_ICON: f32 = 96.;
 /// The Default mail app row's control, in every state (the Make default button, the badge,
@@ -51,6 +54,7 @@ const SCREENS: &[(&str, Tab)] = &[
     ("settings-notifications", Tab::Notifications),
     ("settings-appearance", Tab::Appearance),
     ("settings-privacy", Tab::Privacy),
+    ("settings-assistants", Tab::Assistants),
     ("settings-shortcuts", Tab::Shortcuts),
     ("settings-shortcuts-record", Tab::Shortcuts),
     ("settings-shortcuts-replace", Tab::Shortcuts),
@@ -101,13 +105,14 @@ pub(super) enum Tab {
     Composing,
     Notifications,
     Privacy,
+    Assistants,
     Shortcuts,
     About,
     Diagnostics,
 }
 
 impl Tab {
-    const ALL: [Tab; 10] = [
+    const ALL: [Tab; 11] = [
         Tab::General,
         Tab::Accounts,
         Tab::Appearance,
@@ -115,6 +120,7 @@ impl Tab {
         Tab::Composing,
         Tab::Notifications,
         Tab::Privacy,
+        Tab::Assistants,
         Tab::Shortcuts,
         Tab::About,
         Tab::Diagnostics,
@@ -129,6 +135,7 @@ impl Tab {
             Tab::Composing => t!("settings-tab-composing"),
             Tab::Notifications => t!("settings-tab-notifications"),
             Tab::Privacy => t!("settings-tab-privacy"),
+            Tab::Assistants => t!("settings-tab-assistants"),
             Tab::Shortcuts => t!("settings-tab-shortcuts"),
             Tab::About => t!("settings-tab-about"),
             Tab::Diagnostics => t!("settings-tab-diagnostics"),
@@ -144,6 +151,7 @@ impl Tab {
             Tab::Composing => "draft",
             Tab::Notifications => "bell",
             Tab::Privacy => "lock",
+            Tab::Assistants => "link",
             Tab::Shortcuts => "list",
             Tab::About => "sparkles",
             Tab::Diagnostics => "pulse",
@@ -246,6 +254,9 @@ pub(super) struct SettingsWindow {
     send_anchor: std::rc::Rc<std::cell::Cell<(f32, f32, f32)>>,
     /// A first click on a destructive button arms it; a second within 4 s does it.
     armed: Option<(&'static str, Instant)>,
+    /// Settings › Assistants, once read (`settings_assistants`), and whether it is being.
+    assistants: Option<settings_assistants::Assistants>,
+    assistants_loading: bool,
     /// Privacy & Security › Blocked senders: each account's blocked addresses (account id,
     /// address, its senders), read from the account's store when the section shows (and
     /// again whenever this window is brought forward); `None` until read.
@@ -261,6 +272,8 @@ pub(super) struct SettingsWindow {
     usage_asked: u64,
     /// Privacy & Security shows its Blocked senders page (with Back) instead of itself.
     blocked_page: bool,
+    /// Assistants MCP shows every assistant's activity (with Back) instead of itself.
+    activity_page: bool,
     /// Diagnostics: the report as shown, made when the section shows (`read_diagnostics`);
     /// `None` while it is made.
     diagnostics: Option<SharedString>,
@@ -455,6 +468,8 @@ impl SettingsWindow {
             choice_anchors: Default::default(),
             send_anchor: Default::default(),
             armed: None,
+            assistants: None,
+            assistants_loading: false,
             confirm_remove: asking,
             dialog_focus,
             dialog_buttons: [cx.focus_handle(), cx.focus_handle()],
@@ -512,6 +527,7 @@ impl SettingsWindow {
             backup_note: None,
             confirm_import: None,
             blocked_page: false,
+            activity_page: false,
             _activation: None,
             titled_in: crate::i18n::language(),
             _subscriptions: subscriptions,
@@ -534,6 +550,7 @@ impl SettingsWindow {
         self.blocked = None;
         self.forget_usage();
         self.blocked_page = false;
+        self.activity_page = false;
         if let Some(account) = account {
             if self.alias_account.as_ref() != Some(&account) {
                 self.alias_account = Some(account.clone());
@@ -1202,6 +1219,7 @@ impl Render for SettingsWindow {
             Tab::Composing => self.composing(&t, cx),
             Tab::Notifications => self.notifications(&t, cx),
             Tab::Privacy => self.privacy(&t, cx),
+            Tab::Assistants => self.assistants(&t, cx),
             Tab::Shortcuts => self.shortcuts(&t, window, cx),
             Tab::About => self.about(&t, cx),
             Tab::Diagnostics => self.diagnostics(&t, cx),
@@ -1210,6 +1228,9 @@ impl Render for SettingsWindow {
         // A page under the section: the back link's label and the page's title.
         let subpage = match tab {
             Tab::Privacy if self.blocked_page => Some((tab.label(), t!("settings-blocked"))),
+            Tab::Assistants if self.activity_page => {
+                Some((tab.label(), t!("settings-assistants-activity-all")))
+            }
             Tab::Accounts => self.owner.read(cx).account_settings_title().or_else(|| {
                 let id = self.editing_account.as_ref()?;
                 let n = self.owner.read(cx);
@@ -2315,8 +2336,9 @@ impl SettingsWindow {
         // From the form opened on an account's page, back to that page; from the page, back
         // to the list.
         let editing = !adding && self.editing_account.take().is_some();
-        let on_page = self.blocked_page || adding || editing;
+        let on_page = self.blocked_page || self.activity_page || adding || editing;
         self.blocked_page = false;
+        self.activity_page = false;
         self.owner.update(cx, |n, cx| n.account_settings_back(cx));
         cx.notify();
         on_page
