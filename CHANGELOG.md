@@ -1,6 +1,6 @@
 # Nimbra changelog
 
-## [Unreleased]
+## [0.1.62] - 2026-12-13
 
 ### New
 - **A calendar invitation shows its event over the conversation.** A conversation with an `.ics` invitation now shows a card under the subject for each event: its title, date and time in your computer's time zone, the place, a phone number to copy with a click, **Join** for a video call, and **Add to Calendar**. An updated invitation shows its newest details, even when it is in a folded message, and a cancelled event is struck through. Thanks, [kwinchester531](https://github.com/kwinchester531).
