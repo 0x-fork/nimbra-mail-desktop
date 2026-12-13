@@ -4,6 +4,7 @@
 
 ### New
 - **Remind me if no reply, from the ⋯ menu.** The reader's ⋯ menu has **Remind me if no reply…**, which opens the Snooze menu with **Only if nobody replies** already on: pick a time, and the conversation comes back then if nobody has answered. It works for several picked conversations too. Thanks, [kwinchester531](https://github.com/kwinchester531).
+- **A lasting download link for Intel Macs.** Every release now carries `Nimbra-Intel.dmg` beside `Nimbra.dmg`, so the same link always gets the newest Intel build. Before notarizing, the release also checks that each disk image holds only its own kind of Mac's app and helper. Thanks, [pincetgore](https://github.com/pincetgore).
 
 ### Changed
 - **Nimbra uses less memory as you move between mailboxes.** A mailbox you leave keeps its list for when you come back, but no longer the full text and HTML of every conversation you read in it: those already saved on this computer are read from there when you open them again, as fast and offline too. The conversation you had open and the newest few stay as they were, and so does anything not saved on this computer, such as a new draft or a conversation in Snoozed. Thanks, [pincetgore](https://github.com/pincetgore).
