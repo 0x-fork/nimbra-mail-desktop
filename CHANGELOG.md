@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### New
+- **Remind me if no reply, from the ⋯ menu.** The reader's ⋯ menu has **Remind me if no reply…**, which opens the Snooze menu with **Only if nobody replies** already on: pick a time, and the conversation comes back then if nobody has answered. It works for several picked conversations too. Thanks, [kwinchester531](https://github.com/kwinchester531).
+
 ### Changed
 - **Nimbra uses less memory as you move between mailboxes.** A mailbox you leave keeps its list for when you come back, but no longer the full text and HTML of every conversation you read in it: those already saved on this computer are read from there when you open them again, as fast and offline too. The conversation you had open and the newest few stay as they were, and so does anything not saved on this computer, such as a new draft or a conversation in Snoozed. Thanks, [pincetgore](https://github.com/pincetgore).
 - **Nimbra uses less memory after reading a few conversations.** It kept the last three emails you left loaded in the background, each a page of its own (a newsletter can take some 16 MB on a Mac). Now it keeps one, the message you had open, so going back to the conversation you just left is still instant. Thanks, [pincetgore](https://github.com/pincetgore).
