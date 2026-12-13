@@ -1,6 +1,6 @@
 # Nimbra changelog
 
-## [Unreleased]
+## [0.1.58] - 2026-12-13
 
 ### New
 - **Search Trash and Spam too.** The search panel has a Trash and Spam switch: on, the search and All results look there as well, on every account. It is off again once the search is cleared.
