@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### New
+- **Search with Gmail's search words, on every account.** `from:`, `to:`, `subject:`, `in:`, `is:unread`, `has:attachment`, `before:` and `after:`, "exact phrases", `OR` and `-` to leave a word out now work on every account, and in the mail kept on your computer. The words found are lit in the results, and opening one goes to the message that matched. Thanks, [kwinchester531](https://github.com/kwinchester531).
+- **Custom theme colors.** Settings › Appearance › Colors has a Custom choice: pick your own background, text, sidebar, accent and other colors for light and dark, starting from any preset, with a live preview and a warning when text would be hard to read. Thanks, [kwinchester531](https://github.com/kwinchester531).
+
 ### Fixed
 - **Delete Forever leaves alone what it can't delete.** In All inboxes, conversations of an account that wasn't connected went from the list and from this computer as if deleted, though they stayed on the server and came back with the next check. They now stay where they are, and only what is deleted goes. Thanks, [pincetgore](https://github.com/pincetgore).
 - **Security fixes from two libraries Nimbra uses.** Nimbra now uses the fixed versions of the library that reads what assistants send it and of the one that checks that an update for Windows or Linux is really Nimbra's, both of which had published security flaws. Thanks, [pincetgore](https://github.com/pincetgore).
