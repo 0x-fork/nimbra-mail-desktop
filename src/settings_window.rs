@@ -3662,10 +3662,6 @@ impl SettingsWindow {
             .collect()
     }
 
-    /// Choices shown as small pictures of what each looks like (Settings › Appearance), an
-    /// equal share of the row each, keeping their shape as the window grows or shrinks; the
-    /// one picked is ringed. `pick` receives the index chosen.
-    #[allow(clippy::too_many_arguments)]
     /// Appearance › Colors with Custom picked: a preset to start from, light or dark, the
     /// eight colours beside a picture of them, and the hex of the one picked with others
     /// to choose from. Each change shows at once, everywhere.
@@ -3921,6 +3917,10 @@ impl SettingsWindow {
             .update(cx, |n, cx| n.set_custom_color(dark, role, hex, cx));
     }
 
+    /// Choices shown as small pictures of what each looks like (Settings › Appearance), an
+    /// equal share of the row each, keeping their shape as the window grows or shrinks; the
+    /// one picked is ringed. `pick` receives the index chosen.
+    #[allow(clippy::too_many_arguments)]
     fn picture_tiles(
         &self,
         t: &Theme,
